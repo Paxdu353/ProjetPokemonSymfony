@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer une équipe{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 80vh">
+        <div class="card shadow-lg border-0" style="width: 480px; border-radius: 18px;">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center" style="border-radius: 18px 18px 0 0;">
+                <div>
+                    <h5 class="mb-0">
+                        <i class="fas fa-users"></i>
+                        Créer une nouvelle équipe
+                    </h5>
+                    <small class="text-light-50">Associe jusqu’à 6 Pokémon à cette équipe après sa création.</small>
+                </div>
+                <div class="badge bg-light text-primary">
+                    Dresseur : {{ app.user.pseudo }}
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                {{ form_start(form) }}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Nom de l'équipe
+                        <span class="text-danger">*</span>
+                    </label>
+                    {{ form_widget(form.nom, {
+                        attr: {
+                            class: 'form-control form-control-lg',
+                            placeholder: 'Ex : Team Pikachu, Squad Légendaire, Elite 4...'
+                        }
+                    }) }}
+                    <div class="form-text">
+                        Choisis un nom unique qui représente ta stratégie ou ton style de jeu.
+                    </div>
+                </div>
+
+                <div class="alert alert-info d-flex align-items-start mt-3">
+                    <i class="fas fa-info-circle me-2 mt-1"></i>
+                    <div>
+                        Après avoir créé ton équipe, tu pourras :
+                        <ul class="mb-0">
+                            <li>Ajouter jusqu’à <strong>6 Pokémon</strong> dans l’équipe</li>
+                            <li>Voir leurs stats détaillées depuis le Pokédex</li>
+                            <li>Utiliser cette équipe pour les combats</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100 mt-3">
+                    <i class="fas fa-check-circle"></i>
+                    Créer l’équipe
+                </button>
+
+                {{ form_end(form) }}
+
+            </div>
+
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center" style="border-radius: 0 0 18px 18px;">
+                <a href="{{ path('app_profile') }}" class="btn btn-link text-muted p-0">
+                    ← Retour au profil
+                </a>
+                <small class="text-muted">
+                    Les informations système (date, dresseur) sont gérées automatiquement.
+                </small>
+            </div>
+        </div>
+    </div>
+{% endblock %}

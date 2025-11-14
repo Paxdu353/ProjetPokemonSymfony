@@ -1,0 +1,41 @@
+security:
+
+    # --- Hashage des mots de passe ---
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # --- Où Symfony va chercher les utilisateurs ---
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email   # ou "username" si tu t'authentifies autrement
+
+    # --- Les firewalls (zones de sécurité) ---
+    firewalls:
+        # Partie debug, profiler etc. -> pas sécurisée
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        # Firewall principal du site
+        main:
+            lazy: true
+            provider: app_user_provider
+
+            form_login:
+                login_path: app_login     # nom de route du formulaire de login
+                check_path: app_login     # même route pour vérifier les identifiants
+                enable_csrf: true
+
+            logout:
+                path: app_logout
+                target: /
+
+    # --- LES REGLES D'ACCES (c'est ici que tu mets tes trucs) ---
+    access_control:
+        # Page profil -> user connecté
+        - { path: ^/profil, roles: ROLE_USER }
+
+        # Tes équipes -> user connecté
+        - { path: ^/equipe, roles: ROLE_USER }

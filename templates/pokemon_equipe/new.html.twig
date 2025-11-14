@@ -1,0 +1,200 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ajouter des Pokémon{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+
+        <h2 class="mb-2">Ajouter des Pokémon à l’équipe : {{ equipe.nom }}</h2>
+        <p class="text-muted">
+            Cette équipe contient déjà {{ equipe.pokemonEquipes|length }} Pokémon.
+            Tu peux en ajouter jusqu’à {{ 6 - equipe.pokemonEquipes|length }}.
+        </p>
+
+        {{ form_start(form) }}
+
+        {# Champ hidden qui recevra la liste des IDs sélectionnés #}
+        <input type="hidden" name="pokemonIds" id="pokemonIdsField">
+
+        {# CSRF token du form Symfony #}
+        {{ form_widget(form._token) }}
+
+        <div id="pokemon-grid" class="row mt-3">
+            <div class="col-12 text-center text-muted" id="pokemon-loading">
+                Chargement de la liste des Pokémon...
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <button type="button" id="prevPage" class="btn btn-outline-secondary btn-sm">
+                ← Précédent
+            </button>
+            <span id="pageInfo" class="small text-muted"></span>
+            <button type="button" id="nextPage" class="btn btn-outline-secondary btn-sm">
+                Suivant →
+            </button>
+        </div>
+
+        <button id="submit-btn" class="btn btn-primary mt-4" type="submit">
+            Ajouter les Pokémon sélectionnés à l’équipe
+        </button>
+
+        {{ form_end(form, { render_rest: false }) }}
+
+        <a href="{{ path('app_equipe_show', { id: equipe.id }) }}" class="btn btn-secondary mt-3">
+            ← Annuler
+        </a>
+
+    </div>
+
+    <style>
+        .pokemon-card {
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid #ddd;
+        }
+        .pokemon-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+        }
+        .pokemon-card.selected {
+            border: 2px solid #0d6efd !important;
+            box-shadow: 0 0 0 0.25rem rgba(13,110,253,.25);
+        }
+        .pokemon-img-wrapper {
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pokemon-img {
+            max-height: 110px;
+            image-rendering: pixelated;
+        }
+        .pokemon-name {
+            text-transform: capitalize;
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('pokemon-grid');
+            const hiddenInput = document.getElementById('pokemonIdsField');
+            const loadingEl = document.getElementById('pokemon-loading');
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            const pageInfo = document.getElementById('pageInfo');
+
+            const perPage = 12;
+            let currentPage = 1;
+            const maxPokemon = {{ 6 - equipe.pokemonEquipes|length }};
+            let selectedIds = new Set();
+
+            function updateHiddenInput() {
+                hiddenInput.value = Array.from(selectedIds).join(',');
+            }
+
+            function loadPage(page) {
+                const offset = (page - 1) * perPage;
+                loadingEl && (loadingEl.textContent = 'Chargement de la liste des Pokémon...');
+                grid.innerHTML = '';
+                grid.appendChild(loadingEl);
+
+                fetch(`https://pokeapi.co/api/v2/pokemon?limit=${perPage}&offset=${offset}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        grid.innerHTML = '';
+                        const results = data.results.map((p, index) => ({
+                            id: offset + index + 1,
+                            name: p.name
+                        }));
+
+                        renderGrid(results);
+                        pageInfo.textContent = `Page ${currentPage}`;
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        if (loadingEl) {
+                            loadingEl.textContent = 'Erreur lors du chargement des Pokémon.';
+                            grid.appendChild(loadingEl);
+                        }
+                    });
+            }
+
+            function renderGrid(list) {
+                grid.innerHTML = '';
+
+                if (list.length === 0) {
+                    grid.innerHTML = '<div class="col-12 text-center text-muted">Aucun Pokémon trouvé.</div>';
+                    return;
+                }
+
+                list.forEach(p => {
+                    const col = document.createElement('div');
+                    col.className = 'col-md-3 col-sm-4 col-6 mb-3';
+
+                    const card = document.createElement('div');
+                    card.className = 'card pokemon-card border-0 shadow-sm h-100';
+                    card.dataset.id = p.id;
+
+                    if (selectedIds.has(p.id)) {
+                        card.classList.add('selected');
+                    }
+
+                    card.innerHTML = `
+                    <div class="card-body text-center p-2">
+                        <div class="pokemon-img-wrapper mb-2">
+                            <img
+                                class="pokemon-img"
+                                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png"
+                                alt="${p.name}"
+                                onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png'"
+                            >
+                        </div>
+                        <div class="pokemon-name fw-semibold mb-1">${p.name}</div>
+                        <div class="text-muted small">#${p.id}</div>
+                    </div>
+                `;
+
+                    card.addEventListener('click', () => {
+                        const numericId = p.id;
+
+                        if (selectedIds.has(numericId)) {
+                            selectedIds.delete(numericId);
+                            card.classList.remove('selected');
+                        } else {
+                            if (selectedIds.size >= maxPokemon) {
+                                alert(`Tu peux ajouter au maximum ${maxPokemon} Pokémon pour cette équipe.`);
+                                return;
+                            }
+                            selectedIds.add(numericId);
+                            card.classList.add('selected');
+                        }
+
+                        updateHiddenInput();
+                    });
+
+                    col.appendChild(card);
+                    grid.appendChild(col);
+                });
+            }
+
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadPage(currentPage);
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                currentPage++;
+                loadPage(currentPage);
+            });
+
+            // Initial load
+            loadPage(currentPage);
+        });
+    </script>
+{% endblock %}
